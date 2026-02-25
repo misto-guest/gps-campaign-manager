@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>GPS Campaign Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 16px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 12px;
+            }
+
+            .header-content {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .stats {
+                justify-content: center;
+            }
+
+            .stat-value {
+                font-size: 20px;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .modal-content {
+                width: 95%;
+                max-height: 95vh;
+                padding: 16px;
+            }
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+            margin-bottom: 30px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat {
+            text-align: center;
+            min-width: 60px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: var(--text-light);
+            text-transform: uppercase;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab {
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-light);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .tab:hover {
+            color: var(--primary);
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 44px;
+            min-width: 44px;
+        }
+
+        @media (max-width: 768px) {
+            .btn {
+                padding: 12px 16px;
+                font-size: 16px;
+            }
+
+            .btn-sm {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .alert-warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .alert-success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+            display: block;
+        }
+
+        .table thead,
+        .table tbody,
+        .table tr,
+        .table th,
+        .table td {
+            display: block;
+        }
+
+        .table thead {
+            display: none;
+        }
+
+        .table tr {
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            background: var(--surface);
+        }
+
+        .table td {
+            padding: 8px 0;
+            border: none;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .table td::before {
+            content: attr(data-label);
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 11px;
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .table td:first-child::before {
+            content: '';
+            margin-bottom: 0;
+        }
+
+        .table td:first-child {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        /* Desktop table styling */
+        @media (min-width: 768px) {
+            .table {
+                display: table;
+            }
+
+            .table thead {
+                display: table-header-group;
+            }
+
+            .table tbody {
+                display: table-row-group;
+            }
+
+            .table tr {
+                display: table-row;
+                margin: 0;
+                border: none;
+                padding: 0;
+                background: transparent;
+            }
+
+            .table th,
+            .table td {
+                display: table-cell;
+                padding: 12px;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .table th {
+                font-size: 12px;
+                font-weight: 600;
+                color: var(--text-light);
+                text-transform: uppercase;
+            }
+
+            .table td {
+                font-size: 14px;
+            }
+
+            .table td::before {
+                display: none;
+            }
+
+            .table td:first-child {
+                font-size: 14px;
+                font-weight: normal;
+                margin-bottom: 0;
+            }
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 768px) {
+            .actions {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .actions .btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--surface);
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+
+        h4 {
+            margin: 0;
+            padding: 0;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-light);
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        .distance-warning {
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 16px;
+        }
+
+        .distance-warning strong {
+            color: #92400e;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container header-content">
+            <h1>📍 GPS Campaign Manager</h1>
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="stat-campaigns">0</div>
+                    <div class="stat-label">Campaigns</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="stat-running">0</div>
+                    <div class="stat-label">Running</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="stat-hours">0</div>
+                    <div class="stat-label">Hours</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="tabs">
+            <button class="tab active" data-tab="campaigns">Campaigns</button>
+            <button class="tab" data-tab="accounts">Google Accounts</button>
+            <button class="tab" data-tab="proxy">Proxy</button>
+        </div>
+
+        <!-- Campaigns Tab -->
+        <div id="campaigns" class="tab-content active">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Campaigns</h2>
+                    <button class="btn btn-primary" onclick="showCampaignModal()">+ New Campaign</button>
+                </div>
+                <div id="campaigns-list"></div>
+            </div>
+        </div>
+
+        <!-- Google Accounts Tab -->
+        <div id="accounts" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Google Accounts</h2>
+                    <button class="btn btn-primary" onclick="showAccountModal()">+ Add Account</button>
+                </div>
+                <div id="accounts-list"></div>
+            </div>
+        </div>
+
+        <!-- Proxy Tab -->
+        <div id="proxy" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Proxy Verification</h2>
+                </div>
+                <div class="alert alert-warning">
+                    <strong>⚠️ IMPORTANT:</strong> Use residential proxies from the city where the business is located. We do NOT travel from another city. All trips must start from the same city's different parts.
+                </div>
+                <form id="proxy-form" onsubmit="verifyProxy(event)">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Proxy Host</label>
+                            <input type="text" id="proxy-host" placeholder="proxy.example.com" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Proxy Port</label>
+                            <input type="number" id="proxy-port" placeholder="8080" required>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Verify Proxy Location</button>
+                </form>
+                <div id="proxy-result" style="margin-top: 16px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Campaign Modal -->
+    <div id="campaign-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="campaign-modal-title">New Campaign</h3>
+                <button class="close-btn" onclick="closeCampaignModal()">&times;</button>
+            </div>
+            <form id="campaign-form" onsubmit="saveCampaign(event)">
+                <input type="hidden" id="campaign-id">
+                <div class="form-group">
+                    <label>Campaign Name</label>
+                    <input type="text" id="campaign-name" required>
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Search Query (optional)</label>
+                    <input type="text" id="campaign-search" placeholder="e.g., coffee shop">
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Target Address</label>
+                    <input type="text" id="campaign-address" required placeholder="e.g., Dam Square, Amsterdam">
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Account Mode</label>
+                    <select id="campaign-mode" onchange="toggleAccountFields()" required>
+                        <option value="anonymous">Anonymous (Disposable)</option>
+                        <option value="gmail">Gmail Account (Recurring)</option>
+                    </select>
+                    <div class="info-text">Anonymous: Always factory reset. Gmail: Protected account.</div>
+                </div>
+                <div id="gmail-fields" class="hidden" style="margin-top: 16px;">
+                    <div class="form-group">
+                        <label>Google Account Email</label>
+                        <input type="email" id="campaign-email">
+                    </div>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label>Home Address</label>
+                        <input type="text" id="campaign-home" placeholder="e.g., Museum Square, Amsterdam">
+                        <div class="info-text">Used to calculate distance for factory reset decisions</div>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Starting Location (optional)</label>
+                    <input type="text" id="campaign-current" placeholder="e.g., Central Station, Amsterdam">
+                    <div class="info-text">Leave empty to use last known location</div>
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Device ID</label>
+                    <select id="campaign-device">
+                        <option value="">Auto-detect</option>
+                    </select>
+                    <div class="info-text">Leave empty to auto-detect connected device</div>
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Speed (mph)</label>
+                    <input type="number" id="campaign-speed" value="30" min="1" max="100">
+                </div>
+                
+                <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border);">
+                    <h4 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">🌐 Proxy Configuration (optional)</h4>
+                    
+                    <div class="form-group">
+                        <label>Proxy Host</label>
+                        <input type="text" id="campaign-proxy-host" placeholder="proxy.example.com">
+                    </div>
+                    <div class="form-group" style="margin-top: 16px;">
+                        <label>Proxy Port</label>
+                        <input type="number" id="campaign-proxy-port" placeholder="8080">
+                    </div>
+                    <div class="form-grid" style="margin-top: 16px;">
+                        <div class="form-group">
+                            <label>Proxy Username (optional)</label>
+                            <input type="text" id="campaign-proxy-user" placeholder="username">
+                        </div>
+                        <div class="form-group">
+                            <label>Proxy Password (optional)</label>
+                            <input type="password" id="campaign-proxy-pass" placeholder="password">
+                        </div>
+                    </div>
+                </div>
+                <div id="distance-warning" class="distance-warning hidden"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeCampaignModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Campaign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Account Modal -->
+    <div id="account-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="account-modal-title">Add Google Account</h3>
+                <button class="close-btn" onclick="closeAccountModal()">&times;</button>
+            </div>
+            <form id="account-form" onsubmit="saveAccount(event)">
+                <input type="hidden" id="account-id">
+                <div class="form-group">
+                    <label>Device ID</label>
+                    <input type="text" id="account-device" required placeholder="e.g., emulator-5554">
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Account Email</label>
+                    <input type="email" id="account-email" required>
+                </div>
+                <div class="form-group" style="margin-top: 16px;">
+                    <label>Home Address</label>
+                    <input type="text" id="account-home" required placeholder="e.g., Dam Square, Amsterdam, Netherlands">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" onclick="closeAccountModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+                if (tab.dataset.tab === 'campaigns') loadCampaigns();
+                if (tab.dataset.tab === 'accounts') loadAccounts();
+            });
+        });
+
+        // Load stats
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/stats`);
+                const data = await res.json();
+                document.getElementById('stat-campaigns').textContent = data.total_campaigns || 0;
+                document.getElementById('stat-running').textContent = data.running_campaigns || 0;
+                document.getElementById('stat-hours').textContent = (data.total_duration_hours || 0).toFixed(1);
+            } catch (err) {
+                console.error('Failed to load stats:', err);
+            }
+        }
+
+        // Campaigns
+        async function loadCampaigns() {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns`);
+                const campaigns = await res.json();
+                
+                const container = document.getElementById('campaigns-list');
+                if (campaigns.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <p>No campaigns yet. Create your first campaign to get started.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = `
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Status</th>
+                                <th>Mode</th>
+                                <th>Target</th>
+                                <th>Distance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${campaigns.map(c => `
+                                <tr>
+                                    <td data-label="">${escapeHtml(c.name || 'Unnamed Campaign')}</td>
+                                    <td data-label="Status"><span class="badge badge-${getStatusClass(c.status)}">${c.status}</span></td>
+                                    <td data-label="Mode"><span class="badge badge-${c.account_mode === 'gmail' ? 'info' : 'warning'}">${c.account_mode}</span></td>
+                                    <td data-label="Target">${escapeHtml(c.target_address || 'N/A')}</td>
+                                    <td data-label="Distance">${c.distance_from_home_km ? c.distance_from_home_km.toFixed(1) + ' km' : 'N/A'}</td>
+                                    <td data-label="Actions">
+                                        <div class="actions">
+                                            ${c.status === 'created' ? `<button class="btn btn-sm btn-success" onclick="startCampaign('${c.id}')">▶ Start</button>` : ''}
+                                            ${c.status === 'running' ? `<button class="btn btn-sm btn-danger" onclick="stopCampaign('${c.id}')">⏹ Stop</button>` : ''}
+                                            <button class="btn btn-sm" onclick="editCampaign('${c.id}')">✏ Edit</button>
+                                            <button class="btn btn-sm btn-danger" onclick="deleteCampaign('${c.id}')">🗑</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (err) {
+                console.error('Failed to load campaigns:', err);
+                document.getElementById('campaigns-list').innerHTML = `<div class="alert alert-danger">Failed to load campaigns: ${err.message}</div>`;
+            }
+        }
+
+        function getStatusClass(status) {
+            const classes = {
+                'created': 'info',
+                'running': 'success',
+                'stopped': 'warning',
+                'completed': 'success'
+            };
+            return classes[status] || 'info';
+        }
+
+        function showCampaignModal(campaign = null) {
+            document.getElementById('campaign-modal').classList.add('active');
+            document.getElementById('campaign-modal-title').textContent = campaign ? 'Edit Campaign' : 'New Campaign';
+            
+            if (campaign) {
+                document.getElementById('campaign-id').value = campaign.id;
+                document.getElementById('campaign-name').value = campaign.name;
+                document.getElementById('campaign-search').value = campaign.search_query || '';
+                document.getElementById('campaign-address').value = campaign.target_address || '';
+                document.getElementById('campaign-mode').value = campaign.account_mode || 'anonymous';
+                document.getElementById('campaign-email').value = campaign.google_account || '';
+                document.getElementById('campaign-home').value = campaign.home_address || '';
+                document.getElementById('campaign-current').value = campaign.current_location || '';
+                document.getElementById('campaign-device').value = campaign.device_id || '';
+                document.getElementById('campaign-speed').value = campaign.speed_mph || 30;
+                document.getElementById('campaign-proxy-host').value = campaign.proxy_host || '';
+                document.getElementById('campaign-proxy-port').value = campaign.proxy_port || '';
+                toggleAccountFields();
+                loadDevices();
+            } else {
+                document.getElementById('campaign-form').reset();
+                document.getElementById('campaign-id').value = '';
+                document.getElementById('campaign-speed').value = 30;
+                loadDevices();
+            }
+        }
+
+        function closeCampaignModal() {
+            document.getElementById('campaign-modal').classList.remove('active');
+        }
+
+        function toggleAccountFields() {
+            const mode = document.getElementById('campaign-mode').value;
+            const gmailFields = document.getElementById('gmail-fields');
+            if (mode === 'gmail') {
+                gmailFields.classList.remove('hidden');
+            } else {
+                gmailFields.classList.add('hidden');
+            }
+        }
+
+        async function saveCampaign(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('campaign-id').value;
+            const data = {
+                name: document.getElementById('campaign-name').value,
+                search_query: document.getElementById('campaign-search').value,
+                target_address: document.getElementById('campaign-address').value,
+                account_mode: document.getElementById('campaign-mode').value,
+                google_account: document.getElementById('campaign-email').value || null,
+                home_address: document.getElementById('campaign-home').value || null,
+                current_location: document.getElementById('campaign-current').value || null,
+                device_id: document.getElementById('campaign-device').value || null,
+                speed_mph: parseInt(document.getElementById('campaign-speed').value) || 30,
+                proxy_host: document.getElementById('campaign-proxy-host').value || null,
+                proxy_port: document.getElementById('campaign-proxy-port').value || null,
+                proxy_username: document.getElementById('campaign-proxy-user').value || null,
+                proxy_password: document.getElementById('campaign-proxy-pass').value || null
+            };
+
+            try {
+                const url = id ? `${API_BASE}/api/campaigns/${id}` : `${API_BASE}/api/campaigns`;
+                const method = id ? 'PUT' : 'POST';
+                
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+                
+                if (result.success) {
+                    closeCampaignModal();
+                    loadCampaigns();
+                    loadStats();
+                    
+                    if (result.distance_from_home_km !== undefined) {
+                        const warningDiv = document.getElementById('distance-warning');
+                        if (result.requires_factory_reset) {
+                            showWarning(result, warningDiv);
+                        }
+                    }
+                } else {
+                    alert('Failed to save campaign: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Failed to save campaign: ' + err.message);
+            }
+        }
+
+        function showWarning(result, warningDiv) {
+            warningDiv.classList.remove('hidden');
+            warningDiv.innerHTML = `
+                <strong>⚠️ Distance Warning:</strong><br>
+                This location is <strong>${result.distance_from_home_km.toFixed(1)} km</strong> from the home address.<br>
+                <strong>Factory reset recommended</strong> for Gmail accounts when distance > 50km.
+            `;
+        }
+
+        async function editCampaign(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/${id}`);
+                const campaign = await res.json();
+                showCampaignModal(campaign);
+            } catch (err) {
+                alert('Failed to load campaign: ' + err.message);
+            }
+        }
+
+        async function startCampaign(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/${id}/start`, { method: 'POST' });
+                const result = await res.json();
+                if (result.success) {
+                    loadCampaigns();
+                    loadStats();
+                } else {
+                    alert('Failed to start campaign: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Failed to start campaign: ' + err.message);
+            }
+        }
+
+        async function stopCampaign(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/${id}/stop`, { method: 'POST' });
+                const result = await res.json();
+                if (result.success) {
+                    loadCampaigns();
+                    loadStats();
+                } else {
+                    alert('Failed to stop campaign: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Failed to stop campaign: ' + err.message);
+            }
+        }
+
+        async function deleteCampaign(id) {
+            if (!confirm('Are you sure you want to delete this campaign?')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/${id}`, { method: 'DELETE' });
+                const result = await res.json();
+                if (result.success) {
+                    loadCampaigns();
+                    loadStats();
+                } else {
+                    alert('Failed to delete campaign: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Failed to delete campaign: ' + err.message);
+            }
+        }
+
+        // Google Accounts
+        async function loadAccounts() {
+            try {
+                const res = await fetch(`${API_BASE}/api/google-accounts`);
+                const accounts = await res.json();
+                
+                const container = document.getElementById('accounts-list');
+                if (accounts.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <p>No Google accounts yet. Add an account to get started.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = `
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Email</th>
+                                <th>Device ID</th>
+                                <th>Home Address</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${accounts.map(a => `
+                                <tr>
+                                    <td data-label="">${escapeHtml(a.account_email)}</td>
+                                    <td data-label="Device ID">${escapeHtml(a.device_id || 'N/A')}</td>
+                                    <td data-label="Home Address">${escapeHtml(a.home_address || 'N/A')}</td>
+                                    <td data-label="Status"><span class="badge badge-${a.is_active ? 'success' : 'warning'}">${a.is_active ? 'Active' : 'Inactive'}</span></td>
+                                    <td data-label="Actions">
+                                        <div class="actions">
+                                            <button class="btn btn-sm" onclick="editAccount('${a.id}')">✏ Edit</button>
+                                            <button class="btn btn-sm btn-danger" onclick="deleteAccount('${a.id}')">🗑</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (err) {
+                console.error('Failed to load accounts:', err);
+                document.getElementById('accounts-list').innerHTML = `<div class="alert alert-danger">Failed to load accounts: ${err.message}</div>`;
+            }
+        }
+
+        function showAccountModal(account = null) {
+            document.getElementById('account-modal').classList.add('active');
+            document.getElementById('account-modal-title').textContent = account ? 'Edit Account' : 'Add Google Account';
+            
+            if (account) {
+                document.getElementById('account-id').value = account.id;
+                document.getElementById('account-device').value = account.device_id || '';
+                document.getElementById('account-email').value = account.account_email || '';
+                document.getElementById('account-home').value = account.home_address || '';
+            } else {
+                document.getElementById('account-form').reset();
+                document.getElementById('account-id').value = '';
+            }
+        }
+
+        function closeAccountModal() {
+            document.getElementById('account-modal').classList.remove('active');
+        }
+
+        async function saveAccount(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('account-id').value;
+            const data = {
+                device_id: document.getElementById('account-device').value,
+                account_email: document.getElementById('account-email').value,
+                home_address: document.getElementById('account-home').value
+            };
+
+            try {
+                const url = id ? `${API_BASE}/api/google-accounts/${id}` : `${API_BASE}/api/google-accounts`;
+                const method = id ? 'PUT' : 'POST';
+                
+                const res = await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+                
+                if (result.success) {
+                    closeAccountModal();
+                    loadAccounts();
+                } else {
+                    alert('Failed to save account: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Failed to save account: ' + err.message);
+            }
+        }
+
+        async function editAccount(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/google-accounts`);
+                const accounts = await res.json();
+                const account = accounts.find(a => a.id === id);
+                if (account) {
+                    showAccountModal(account);
+                }
+            } catch (err) {
+                alert('Failed to load account: ' + err.message);
+            }
+        }
+
+        async function deleteAccount(id) {
+            if (!confirm('Are you sure you want to delete this account?')) return;
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/google-accounts/${id}`, { method: 'DELETE' });
+                const result = await res.json();
+                if (result.success) {
+                    loadAccounts();
+                } else {
+                    alert('Failed to delete account: ' + (result.error || 'Unknown error'));
+                }
+            } catch (err) {
+                alert('Failed to delete account: ' + err.message);
+            }
+        }
+
+        // Proxy verification
+        async function verifyProxy(e) {
+            e.preventDefault();
+            
+            const data = {
+                proxy_host: document.getElementById('proxy-host').value,
+                proxy_port: parseInt(document.getElementById('proxy-port').value)
+            };
+
+            const resultDiv = document.getElementById('proxy-result');
+            resultDiv.innerHTML = '<div class="alert alert-info">Verifying proxy location...</div>';
+
+            try {
+                const res = await fetch(`${API_BASE}/api/proxy/verify`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+                
+                if (result.verified) {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <strong>✅ Proxy Verified!</strong><br>
+                            IP: ${escapeHtml(result.ip)}<br>
+                            Location: ${escapeHtml(result.city)}, ${escapeHtml(result.region)}, ${escapeHtml(result.country)}<br>
+                            Coordinates: ${escapeHtml(result.loc)}<br>
+                            ISP: ${escapeHtml(result.org)}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-danger">
+                            <strong>❌ Proxy Verification Failed</strong><br>
+                            ${escapeHtml(result.error || 'Unable to verify proxy location')}
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <strong>❌ Error:</strong> ${escapeHtml(err.message)}
+                    </div>
+                `;
+            }
+        }
+
+        // Devices
+        async function loadDevices() {
+            try {
+                const res = await fetch(`${API_BASE}/api/devices`);
+                const devices = await res.json();
+                
+                const select = document.getElementById('campaign-device');
+                select.innerHTML = '<option value="">Auto-detect</option>';
+                
+                if (devices && devices.length > 0) {
+                    devices.forEach(device => {
+                        const option = document.createElement('option');
+                        option.value = device.id;
+                        option.textContent = `${device.id} (${device.ip || 'unknown IP'})`;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (err) {
+                console.error('Failed to load devices:', err);
+            }
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        loadStats();
+        loadCampaigns();
+        
+        // Auto-refresh stats every 30 seconds
+        setInterval(loadStats, 30000);
+    </script>
+</body>
+</html>

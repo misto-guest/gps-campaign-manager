@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Campaign Manager v3.1</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #eef2ff;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --warning: #f59e0b;
+            --warning-light: #fef3c7;
+            --danger: #ef4444;
+            --danger-light: #fee2e2;
+            --info: #3b82f6;
+            --info-light: #dbeafe;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --transition: all 0.2s ease;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 32px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: float 20s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(-50px, -50px); }
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header h1 {
+            font-size: 36px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header p {
+            color: rgba(255,255,255,0.9);
+            font-size: 16px;
+        }
+
+        .header-actions {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary {
+            background: white;
+            color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--info));
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-light);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Main Grid */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .card-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Form Styles */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: var(--transition);
+            background: var(--bg);
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px var(--primary-light);
+        }
+
+        .input-group {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-light);
+            font-size: 18px;
+        }
+
+        .input-with-icon {
+            padding-left: 44px;
+        }
+
+        /* Slider */
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .slider {
+            flex: 1;
+            -webkit-appearance: none;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--border);
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .slider-value {
+            min-width: 80px;
+            padding: 8px 16px;
+            background: var(--primary);
+            color: white;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        /* Checkbox */
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .checkbox-item:hover {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* Status Badges */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-created {
+            background: var(--info-light);
+            color: var(--info);
+        }
+
+        .status-running {
+            background: var(--warning-light);
+            color: var(--warning);
+        }
+
+        .status-completed {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .status-failed {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: var(--bg);
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover {
+            background: var(--bg);
+        }
+
+        /* Autocomplete */
+        .autocomplete-container {
+            position: relative;
+        }
+
+        .autocomplete-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            box-shadow: var(--shadow-lg);
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .autocomplete-suggestions.show {
+            display: block;
+            animation: slideDown 0.2s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .suggestion-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            border-bottom: 1px solid var(--border);
+            transition: var(--transition);
+        }
+
+        .suggestion-item:hover {
+            background: var(--primary-light);
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        /* Kanban Section */
+        #kanbanSection {
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+
+            .header {
+                padding: 24px;
+            }
+
+            .header h1 {
+                font-size: 28px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .checkbox-group {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Loading Spinner */
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <h1>🗺️ GPS Campaign Manager <span style="font-size: 20px; opacity: 0.9;">v3.1</span></h1>
+                <p>Advanced location simulation for SEO campaigns with realistic travel behavior</p>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="syncKanban()">🔄 Sync Kanban Tasks</button>
+                    <button class="btn btn-primary" onclick="showCreateModal()">+ Create Campaign</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="totalCampaigns">-</div>
+                <div class="stat-label">Total Campaigns</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="activeCampaigns">-</div>
+                <div class="stat-label">Active Now</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="completedCampaigns">-</div>
+                <div class="stat-label">Completed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="kanbanTasks">-</div>
+                <div class="stat-label">Kanban Tasks</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Create Campaign Form -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">✨ Create New Campaign</div>
+                </div>
+
+                <form id="campaignForm">
+                    <div class="form-group">
+                        <label class="form-label">Campaign Name</label>
+                        <input type="text" class="form-input" id="campaignName" placeholder="e.g., Bouwbegeleiding Alkmaar" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Search Query / Keywords</label>
+                        <input type="text" class="form-input" id="searchQuery" placeholder="e.g., bouwbegeleiding alkmaar" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">📍 FROM Location (Starting Point)</label>
+                        <div class="input-group">
+                            <span class="input-icon">🏁</span>
+                            <input type="text" class="form-input input-with-icon" id="fromLocation" placeholder="e.g., Karthuizersplantsoen, Amsterdam">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">🎯 TO Location (Target)</label>
+                        <div class="autocomplete-container">
+                            <div class="input-group">
+                                <span class="input-icon">📍</span>
+                                <input type="text" class="form-input input-with-icon" id="toLocation" placeholder="Start typing address...">
+                            </div>
+                            <div class="autocomplete-suggestions" id="toSuggestions"></div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">🚗 Travel Speed</label>
+                        <div class="slider-container">
+                            <input type="range" class="slider" id="speedSlider" min="10" max="40" value="25" oninput="updateSpeedDisplay()">
+                            <div class="slider-value" id="speedValue">25 mph</div>
+                        </div>
+                    </div>
+
+                    <div class="grid" style="gap: 16px; margin: 0;">
+                        <div class="form-group">
+                            <label class="form-label">📅 Visits Per Day</label>
+                            <input type="number" class="form-input" id="visitsPerDay" min="1" max="10" value="1">
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">⏱️ Duration (Days)</label>
+                            <input type="number" class="form-input" id="durationDays" min="1" max="30" value="7">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">📱 Select Phones</label>
+                        <div class="checkbox-group" id="phoneList">
+                            <label class="checkbox-item">
+                                <input type="checkbox" value="emulator-5554" checked>
+                                <span>emulator-5554</span>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" value="emulator-5556" checked>
+                                <span>emulator-5556</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">🚀 Create Campaign</button>
+                </form>
+            </div>
+
+            <!-- Campaigns List -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">📊 Active Campaigns</div>
+                </div>
+
+                <div class="table-container">
+                    <table id="campaignsTable">
+                        <thead>
+                            <tr>
+                                <th>Campaign</th>
+                                <th>Status</th>
+                                <th>Speed</th>
+                                <th>Duration</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="campaignsTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: var(--text-light); padding: 40px;">
+                                    <div style="font-size: 48px; margin-bottom: 16px;">🗺️</div>
+                                    <div>No campaigns yet</div>
+                                    <div style="font-size: 13px; margin-top: 8px;">Create your first campaign to get started</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kanban Tasks Section -->
+        <div class="card" id="kanbanSection">
+            <div class="card-header">
+                <div class="card-title">📋 Kanban Tasks</div>
+                <button class="btn btn-secondary" onclick="refreshKanbanTasks()">🔄 Refresh</button>
+            </div>
+
+            <div class="table-container">
+                <table id="kanbanTable">
+                    <thead>
+                        <tr>
+                            <th>Task</th>
+                            <th>Status</th>
+                            <th>Type</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="kanbanTableBody">
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--text-light); padding: 40px;">
+                                <div style="font-size: 48px; margin-bottom: 16px;">📋</div>
+                                <div>Loading Kanban tasks...</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let campaigns = [];
+        let kanbanTasks = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCampaigns();
+            loadKanbanTasks();
+            setupAutocomplete();
+        });
+
+        // Speed slider
+        function updateSpeedDisplay() {
+            const slider = document.getElementById('speedSlider');
+            const display = document.getElementById('speedValue');
+            display.textContent = slider.value + ' mph';
+        }
+
+        // Load campaigns
+        async function loadCampaigns() {
+            try {
+                const response = await fetch('/api/campaigns');
+                const data = await response.json();
+                campaigns = data.campaigns || [];
+                renderCampaigns();
+                updateStats();
+            } catch (error) {
+                console.error('Error loading campaigns:', error);
+            }
+        }
+
+        // Render campaigns
+        function renderCampaigns() {
+            const tbody = document.getElementById('campaignsTableBody');
+
+            if (campaigns.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--text-light); padding: 40px;">
+                            <div style="font-size: 48px; margin-bottom: 16px;">🗺️</div>
+                            <div style="font-weight: 600; font-size: 16px;">No campaigns yet</div>
+                            <div style="font-size: 13px; margin-top: 8px;">Create your first campaign to get started</div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = campaigns.map(campaign => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 600; color: var(--text);">${campaign.name}</div>
+                        <div style="font-size: 13px; color: var(--text-light); margin-top: 4px;">${campaign.search_query}</div>
+                    </td>
+                    <td><span class="status-badge status-${campaign.status}">${campaign.status}</span></td>
+                    <td>
+                        <div style="font-weight: 600;">${campaign.speed_min || 10}-${campaign.speed_max || 40} mph</div>
+                    </td>
+                    <td>${campaign.duration_days || 7} days</td>
+                    <td>
+                        <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="viewCampaign('${campaign.id}')">View</button>
+                        <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px; background: var(--danger-light); color: var(--danger);" onclick="deleteCampaign('${campaign.id}')">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Update stats
+        function updateStats() {
+            document.getElementById('totalCampaigns').textContent = campaigns.length;
+            document.getElementById('activeCampaigns').textContent = campaigns.filter(c => c.status === 'running').length;
+            document.getElementById('completedCampaigns').textContent = campaigns.filter(c => c.status === 'completed').length;
+            document.getElementById('kanbanTasks').textContent = kanbanTasks.length;
+        }
+
+        // Create campaign
+        document.getElementById('campaignForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const phoneCheckboxes = document.querySelectorAll('#phoneList input[type="checkbox"]:checked');
+            const phoneIds = Array.from(phoneCheckboxes).map(cb => cb.value);
+
+            const campaign = {
+                name: document.getElementById('campaignName').value,
+                search_query: document.getElementById('searchQuery').value,
+                from_location: document.getElementById('fromLocation').value,
+                target_address: document.getElementById('toLocation').value,
+                speed_min: parseInt(document.getElementById('speedSlider').value),
+                speed_max: parseInt(document.getElementById('speedSlider').value),
+                visits_per_day: parseInt(document.getElementById('visitsPerDay').value),
+                duration_days: parseInt(document.getElementById('durationDays').value),
+                phone_ids: phoneIds,
+                license_key: '77CF93E8-7452-49EF-97D4-A6A08B3E3E51'
+            };
+
+            try {
+                const response = await fetch('/api/campaigns', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(campaign)
+                });
+
+                if (response.ok) {
+                    alert('✅ Campaign created successfully!');
+                    document.getElementById('campaignForm').reset();
+                    loadCampaigns();
+                } else {
+                    alert('❌ Error creating campaign');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('❌ Error creating campaign');
+            }
+        });
+
+        // Delete campaign
+        async function deleteCampaign(id) {
+            if (!confirm('Are you sure you want to delete this campaign?')) return;
+
+            try {
+                await fetch(`/api/campaigns/${id}`, { method: 'DELETE' });
+                loadCampaigns();
+            } catch (error) {
+                console.error('Error deleting campaign:', error);
+            }
+        }
+
+        // View campaign
+        function viewCampaign(id) {
+            const campaign = campaigns.find(c => c.id === id);
+            if (campaign) {
+                alert(`📊 Campaign Details\n\nName: ${campaign.name}\nStatus: ${campaign.status}\nSearch: ${campaign.search_query}\nSpeed: ${campaign.speed_min}-${campaign.speed_max} mph\nDuration: ${campaign.duration_days} days`);
+            }
+        }
+
+        // Load Kanban tasks
+        async function loadKanbanTasks() {
+            try {
+                const response = await fetch('/api/kanban/tasks');
+                const data = await response.json();
+                kanbanTasks = data.data || [];
+                renderKanbanTasks();
+                updateStats();
+            } catch (error) {
+                console.error('Error loading Kanban tasks:', error);
+            }
+        }
+
+        // Render Kanban tasks
+        function renderKanbanTasks() {
+            const tbody = document.getElementById('kanbanTableBody');
+            const section = document.getElementById('kanbanSection');
+
+            if (kanbanTasks.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+
+            tbody.innerHTML = kanbanTasks.map(task => `
+                <tr>
+                    <td>
+                        <div style="font-weight: 600;">${task.title}</div>
+                        <div style="font-size: 12px; color: var(--text-light); margin-top: 4px;">${task.id}</div>
+                    </td>
+                    <td><span class="status-badge status-${task.status}">${task.status}</span></td>
+                    <td>${task.type}</td>
+                    <td>
+                        <button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="createFromTask('${task.id}')">Create Campaign</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Sync Kanban
+        function syncKanban() {
+            loadKanbanTasks();
+            alert('✅ Kanban synced successfully!');
+        }
+
+        // Create campaign from task
+        async function createFromTask(taskId) {
+            const task = kanbanTasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            document.getElementById('campaignName').value = task.title;
+            document.getElementById('searchQuery').value = task.title.split('|')[0].trim();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Google Places autocomplete
+        function setupAutocomplete() {
+            const input = document.getElementById('toLocation');
+            const suggestions = document.getElementById('toSuggestions');
+            let debounceTimer;
+
+            input.addEventListener('input', () => {
+                clearTimeout(debounceTimer);
+                const query = input.value.trim();
+
+                if (query.length < 3) {
+                    suggestions.classList.remove('show');
+                    return;
+                }
+
+                debounceTimer = setTimeout(() => {
+                    // TODO: Add Google Places API call
+                    suggestions.innerHTML = `
+                        <div class="suggestion-item" onclick="selectSuggestion('${query} 1, Amsterdam')">${query} 1, Amsterdam</div>
+                        <div class="suggestion-item" onclick="selectSuggestion('${query} Center, Amsterdam')">${query} Center, Amsterdam</div>
+                    `;
+                    suggestions.classList.add('show');
+                }, 300);
+            });
+        }
+
+        function selectSuggestion(value) {
+            document.getElementById('toLocation').value = value;
+            document.getElementById('toSuggestions').classList.remove('show');
+        }
+
+        // Refresh Kanban tasks
+        function refreshKanbanTasks() {
+            loadKanbanTasks();
+        }
+    </script>
+</body>
+</html>

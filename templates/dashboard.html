@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Campaign Manager v2.1</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary) 0%, #1e40af 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-card.success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+        }
+
+        .stat-card.warning {
+            background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .campaign-list {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .campaign-item {
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .campaign-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .campaign-name {
+            font-weight: 600;
+            font-size: 16px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-light);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .connection-status {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .connected {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .disconnected {
+            background: var(--danger);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 250px;
+        }
+
+        .active-campaigns {
+            margin-top: 24px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div>
+                    <h1>📍 GPS Campaign Manager v2.1</h1>
+                    <div style="margin-top: 8px;">
+                        <span class="connection-status" id="connectionStatus"></span>
+                        <span id="connectionText">Connecting...</span>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="refreshDashboard()">🔄 Refresh</button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalCampaigns">0</div>
+                    <div class="stat-label">Total Campaigns</div>
+                </div>
+                <div class="stat-card success">
+                    <div class="stat-value" id="completedCampaigns">0</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-value" id="runningCampaigns">0</div>
+                    <div class="stat-label">Running Now</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="successRate">0%</div>
+                    <div class="stat-label">Success Rate</div>
+                </div>
+            </div>
+        </header>
+
+        <div class="dashboard-grid">
+            <div class="card">
+                <h3 class="card-title">📊 Campaigns by Status</h3>
+                <div class="chart-container">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">📱 Account Modes</h3>
+                <div class="chart-container">
+                    <canvas id="modeChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">⏱️ Duration Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="durationChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">📈 30-Day Trend</h3>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="campaign-list">
+            <h3 class="card-title">🚀 Active Campaigns</h3>
+            <div id="activeCampaigns"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let socket;
+        let statusChart, modeChart, durationChart, trendChart;
+
+        // Initialize Socket.IO
+        function initSocket() {
+            socket = io(API_BASE);
+
+            socket.on('connect', () => {
+                document.getElementById('connectionStatus').className = 'connection-status connected';
+                document.getElementById('connectionText').textContent = 'Live';
+                console.log('Connected to server');
+            });
+
+            socket.on('disconnect', () => {
+                document.getElementById('connectionStatus').className = 'connection-status disconnected';
+                document.getElementById('connectionText').textContent = 'Disconnected';
+            });
+
+            socket.on('campaign_progress', (data) => {
+                updateCampaignProgress(data);
+            });
+
+            socket.on('campaign_completed', (data) => {
+                refreshDashboard();
+            });
+
+            socket.on('log_update', (data) => {
+                console.log('Log:', data);
+            });
+        }
+
+        // Fetch dashboard stats
+        async function fetchStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/dashboard/stats`);
+                const stats = await res.json();
+
+                document.getElementById('totalCampaigns').textContent = stats.total_campaigns;
+                document.getElementById('completedCampaigns').textContent = stats.completed_campaigns;
+                document.getElementById('runningCampaigns').textContent = stats.running_campaigns;
+                document.getElementById('successRate').textContent = stats.success_rate + '%';
+
+                return stats;
+            } catch (err) {
+                console.error('Failed to fetch stats:', err);
+            }
+        }
+
+        // Fetch chart data
+        async function fetchCharts() {
+            try {
+                const res = await fetch(`${API_BASE}/api/dashboard/charts`);
+                const data = await res.json();
+                return data;
+            } catch (err) {
+                console.error('Failed to fetch charts:', err);
+            }
+        }
+
+        // Fetch active campaigns
+        async function fetchActiveCampaigns() {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/active`);
+                const campaigns = await res.json();
+                return campaigns;
+            } catch (err) {
+                console.error('Failed to fetch active campaigns:', err);
+                return [];
+            }
+        }
+
+        // Update active campaigns display
+        function updateActiveCampaigns(campaigns) {
+            const container = document.getElementById('activeCampaigns');
+
+            if (campaigns.length === 0) {
+                container.innerHTML = '<div class="empty-state">No active campaigns running</div>';
+                return;
+            }
+
+            container.innerHTML = campaigns.map(c => `
+                <div class="campaign-item" id="campaign-${c.id}">
+                    <div class="campaign-header">
+                        <div class="campaign-name">${escapeHtml(c.name)}</div>
+                        <span class="badge badge-success">${c.progress}%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: ${c.progress}%"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="step-${c.id}">${escapeHtml(c.current_step || 'Initializing...')}</span>
+                        <span>Device: ${escapeHtml(c.device_id || 'Auto')}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update single campaign progress
+        function updateCampaignProgress(data) {
+            const campaignElement = document.getElementById(`campaign-${data.campaign_id}`);
+            if (campaignElement) {
+                const progressFill = campaignElement.querySelector('.progress-fill');
+                const progressBadge = campaignElement.querySelector('.badge');
+                const stepText = document.getElementById(`step-${data.campaign_id}`);
+
+                if (progressFill) progressFill.style.width = data.progress + '%';
+                if (progressBadge) progressBadge.textContent = data.progress + '%';
+                if (stepText) stepText.textContent = data.current_step;
+            }
+        }
+
+        // Initialize charts
+        function initCharts(data) {
+            // Status chart
+            const statusCtx = document.getElementById('statusChart').getContext('2d');
+            statusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.by_status.map(d => d.status),
+                    datasets: [{
+                        data: data.by_status.map(d => d.count),
+                        backgroundColor: ['#10b981', '#f59e0b', '#ef4444', '#6b7280']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // Mode chart
+            const modeCtx = document.getElementById('modeChart').getContext('2d');
+            modeChart = new Chart(modeCtx, {
+                type: 'pie',
+                data: {
+                    labels: data.by_mode.map(d => d.mode),
+                    datasets: [{
+                        data: data.by_mode.map(d => d.count),
+                        backgroundColor: ['#2563eb', '#8b5cf6', '#ec4899']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // Duration chart
+            const durationCtx = document.getElementById('durationChart').getContext('2d');
+            durationChart = new Chart(durationCtx, {
+                type: 'bar',
+                data: {
+                    labels: data.duration_distribution.map(d => d.range),
+                    datasets: [{
+                        label: 'Campaigns',
+                        data: data.duration_distribution.map(d => d.count),
+                        backgroundColor: '#2563eb'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+
+            // Trend chart
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            trendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: data.trend_30days.map(d => d.date),
+                    datasets: [{
+                        label: 'Campaigns',
+                        data: data.trend_30days.map(d => d.count),
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // Refresh dashboard
+        async function refreshDashboard() {
+            await Promise.all([
+                fetchStats(),
+                fetchCharts().then(data => initCharts(data)),
+                fetchActiveCampaigns().then(campaigns => updateActiveCampaigns(campaigns))
+            ]);
+        }
+
+        // Utility
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initSocket();
+            refreshDashboard();
+
+            // Auto-refresh every 5 seconds
+            setInterval(refreshDashboard, 5000);
+        });
+    </script>
+</body>
+</html>

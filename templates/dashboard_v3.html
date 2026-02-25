@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Campaign Manager v3.0</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.0.1/socket.io.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 260px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 20px 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .sidebar-header h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-light);
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: #f1f5f9;
+            color: var(--text);
+        }
+
+        .nav-item.active {
+            background: #eff6ff;
+            color: var(--primary);
+            border-left-color: var(--primary);
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 260px;
+            flex: 1;
+            padding: 30px;
+        }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* Header */
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .connection-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            background: var(--surface);
+            border-radius: 20px;
+            font-size: 14px;
+            box-shadow: var(--shadow);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .status-dot.connected {
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.disconnected {
+            background: var(--danger);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+        }
+
+        td {
+            font-size: 14px;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--success);
+            transition: width 0.3s ease;
+        }
+
+        /* Screenshot Grid */
+        .screenshot-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .screenshot-card {
+            background: var(--surface);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+        }
+
+        .screenshot-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        .screenshot-info {
+            padding: 16px;
+        }
+
+        .screenshot-date {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 8px;
+        }
+
+        .screenshot-keyword {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .screenshot-domain {
+            font-size: 14px;
+            color: var(--text-light);
+        }
+
+        /* Logs */
+        .log-entry {
+            padding: 12px;
+            border-left: 3px solid var(--border);
+            margin-bottom: 8px;
+            background: var(--bg);
+            border-radius: 4px;
+        }
+
+        .log-entry.log-info { border-left-color: var(--info); }
+        .log-entry.log-warning { border-left-color: var(--warning); }
+        .log-entry.log-error { border-left-color: var(--danger); }
+        .log-entry.log-debug { border-left-color: var(--text-light); }
+
+        .log-time {
+            font-size: 12px;
+            color: var(--text-light);
+            margin-bottom: 4px;
+        }
+
+        .log-message {
+            font-size: 14px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 24px;
+            max-width: 90vw;
+            max-height: 90vh;
+            overflow: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        /* File Upload */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-zone:hover {
+            border-color: var(--primary);
+            background: #f8fafc;
+        }
+
+        .upload-zone.dragover {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 30px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -35px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 2px solid var(--surface);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s;
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-light);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h1>📍 GPS Campaign Manager</h1>
+            <div style="font-size: 12px; color: var(--text-light); margin-top: 4px;">v3.0</div>
+        </div>
+
+        <div class="nav-item active" data-page="dashboard">
+            <span>📊</span> Dashboard
+        </div>
+        <div class="nav-item" data-page="campaigns">
+            <span>🚀</span> Campaigns
+        </div>
+        <div class="nav-item" data-page="create-campaign">
+            <span>➕</span> New Campaign
+        </div>
+        <div class="nav-item" data-page="screenshots">
+            <span>📸</span> Screenshots
+        </div>
+        <div class="nav-item" data-page="rankings">
+            <span>📈</span> Rankings
+        </div>
+        <div class="nav-item" data-page="logs">
+            <span>📋</span> Logs
+        </div>
+        <div class="nav-item" data-page="settings">
+            <span>⚙️</span> Settings
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Dashboard Page -->
+        <div class="page active" id="page-dashboard">
+            <div class="page-header">
+                <h2 class="page-title">Dashboard</h2>
+                <div class="connection-badge">
+                    <span class="status-dot" id="connectionStatus"></span>
+                    <span id="connectionText">Connecting...</span>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">Total Campaigns</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-completed">0</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-running">0</div>
+                    <div class="stat-label">Running</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-screenshots">0</div>
+                    <div class="stat-label">Screenshots</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">📈 30-Day Campaign Trend</h3>
+                <div style="height: 250px;">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">🚀 Active Campaigns</h3>
+                <div id="activeCampaigns"></div>
+            </div>
+        </div>
+
+        <!-- Campaigns Page -->
+        <div class="page" id="page-campaigns">
+            <div class="page-header">
+                <h2 class="page-title">Campaigns</h2>
+                <button class="btn btn-primary" onclick="navigateTo('create-campaign')">➕ New Campaign</button>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Status</th>
+                                <th>Progress</th>
+                                <th>Device</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="campaigns-table"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Campaign Page -->
+        <div class="page" id="page-create-campaign">
+            <div class="page-header">
+                <h2 class="page-title">Create New Campaign</h2>
+            </div>
+
+            <div class="card">
+                <form id="campaign-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Campaign Name *</label>
+                            <input type="text" name="name" required placeholder="My GPS Campaign">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Search Query *</label>
+                            <input type="text" name="search_query" required placeholder="best pizza near me">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Target Address *</label>
+                            <input type="text" name="target_address" required placeholder="123 Main St, City, Country">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Device ID</label>
+                            <input type="text" name="device_id" placeholder="auto-detect">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Account Mode</label>
+                            <select name="account_mode">
+                                <option value="anonymous">Anonymous</option>
+                                <option value="gmail">Gmail</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Google Account</label>
+                            <input type="text" name="google_account" placeholder="email@gmail.com">
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Target Latitude</label>
+                            <input type="number" step="any" name="target_lat" placeholder="40.7128">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Target Longitude</label>
+                            <input type="number" step="any" name="target_lng" placeholder="-74.0060">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Speed (mph)</label>
+                            <input type="number" name="speed_mph" value="30" min="1" max="100">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; margin-top: 20px;">
+                        <button type="submit" class="btn btn-primary">🚀 Create Campaign</button>
+                        <button type="button" class="btn btn-secondary" onclick="navigateTo('campaigns')">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Screenshots Page -->
+        <div class="page" id="page-screenshots">
+            <div class="page-header">
+                <h2 class="page-title">Screenshots</h2>
+                <button class="btn btn-primary" onclick="showUploadModal()">📸 Upload Screenshot</button>
+            </div>
+
+            <div class="card">
+                <div style="display: flex; gap: 12px; margin-bottom: 20px;">
+                    <input type="text" id="screenshot-search" placeholder="Search by keyword..." style="flex: 1; padding: 12px; border: 1px solid var(--border); border-radius: 8px;">
+                    <select id="screenshot-filter-date" style="padding: 12px; border: 1px solid var(--border); border-radius: 8px;">
+                        <option value="">All Time</option>
+                        <option value="7">Last 7 Days</option>
+                        <option value="30">Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="filterScreenshots()">Search</button>
+                </div>
+
+                <div class="screenshot-grid" id="screenshot-grid"></div>
+            </div>
+        </div>
+
+        <!-- Rankings Page -->
+        <div class="page" id="page-rankings">
+            <div class="page-header">
+                <h2 class="page-title">SEO Rankings Tracker</h2>
+            </div>
+
+            <div class="card">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Keyword</label>
+                        <input type="text" id="ranking-keyword" placeholder="best pizza">
+                    </div>
+                    <div class="form-group">
+                        <label>Domain</label>
+                        <input type="text" id="ranking-domain" placeholder="example.com">
+                    </div>
+                    <div class="form-group">
+                        <label>Days</label>
+                        <select id="ranking-days">
+                            <option value="7">7 Days</option>
+                            <option value="30" selected>30 Days</option>
+                            <option value="90">90 Days</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="loadRankings()">Show Rankings</button>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">📅 Rankings Timeline</h3>
+                <div class="timeline" id="rankings-timeline"></div>
+            </div>
+        </div>
+
+        <!-- Logs Page -->
+        <div class="page" id="page-logs">
+            <div class="page-header">
+                <h2 class="page-title">Campaign Logs</h2>
+            </div>
+
+            <div class="card">
+                <div class="form-group">
+                    <label>Select Campaign</label>
+                    <select id="log-campaign-select">
+                        <option value="">All Campaigns</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Log Level</label>
+                    <select id="log-level">
+                        <option value="">All Levels</option>
+                        <option value="INFO">Info</option>
+                        <option value="WARNING">Warning</option>
+                        <option value="ERROR">Error</option>
+                        <option value="DEBUG">Debug</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-primary" onclick="loadLogs()">Load Logs</button>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">📋 Log Entries</h3>
+                <div id="logs-container"></div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page" id="page-settings">
+            <div class="page-header">
+                <h2 class="page-title">Settings</h2>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">🔧 General Settings</h3>
+                <form id="settings-form">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Default Device ID</label>
+                            <input type="text" name="default_device" placeholder="auto-detect">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Default Speed (mph)</label>
+                            <input type="number" name="default_speed" value="30" min="1" max="100">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Max Concurrent Campaigns</label>
+                            <input type="number" name="max_concurrent" value="5" min="1" max="20">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">💾 Save Settings</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">🔌 ADB Settings</h3>
+                <div class="form-group">
+                    <label>ADB Path</label>
+                    <input type="text" id="adb-path" value="/usr/local/bin/adb" style="width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px;">
+                </div>
+                <button class="btn btn-secondary" onclick="testADB()">Test ADB Connection</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="upload-modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>📸 Upload Screenshot</h3>
+                <button class="modal-close" onclick="hideUploadModal()">&times;</button>
+            </div>
+
+            <form id="upload-form">
+                <div class="upload-zone" id="upload-zone">
+                    <div style="font-size: 48px; margin-bottom: 16px;">📁</div>
+                    <div>Drag & drop screenshot here or click to browse</div>
+                    <div style="font-size: 12px; color: var(--text-light); margin-top: 8px;">PNG, JPG, GIF up to 16MB</div>
+                </div>
+                <input type="file" id="screenshot-file" accept="image/*" style="display: none;">
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label>Screenshot Date</label>
+                    <input type="date" name="screenshot_date" id="upload-date" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Keyword *</label>
+                    <input type="text" name="keyword" id="upload-keyword" required placeholder="best pizza">
+                </div>
+
+                <div class="form-group">
+                    <label>Domain</label>
+                    <input type="text" name="domain" id="upload-domain" placeholder="example.com">
+                </div>
+
+                <div class="form-group">
+                    <label>Campaign</label>
+                    <select name="campaign_id" id="upload-campaign">
+                        <option value="">No Campaign</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" id="upload-notes" rows="3" placeholder="Additional notes..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">📤 Upload Screenshot</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Image Viewer Modal -->
+    <div class="modal" id="image-modal">
+        <div class="modal-content" style="max-width: 90vw;">
+            <div class="modal-header">
+                <h3 id="image-modal-title">Screenshot</h3>
+                <button class="modal-close" onclick="hideImageModal()">&times;</button>
+            </div>
+            <img id="image-modal-img" style="max-width: 100%; height: auto; border-radius: 8px;">
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let socket;
+        let trendChart;
+
+        // Initialize Socket.IO
+        function initSocket() {
+            socket = io(API_BASE);
+
+            socket.on('connect', () => {
+                document.getElementById('connectionStatus').className = 'status-dot connected';
+                document.getElementById('connectionText').textContent = 'Live';
+            });
+
+            socket.on('disconnect', () => {
+                document.getElementById('connectionStatus').className = 'status-dot disconnected';
+                document.getElementById('connectionText').textContent = 'Disconnected';
+            });
+
+            socket.on('campaign_progress', (data) => {
+                updateCampaignProgress(data);
+            });
+
+            socket.on('campaign_completed', (data) => {
+                refreshDashboard();
+                loadCampaigns();
+            });
+        }
+
+        // Navigation
+        function navigateTo(page) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+            document.getElementById(`page-${page}`).classList.add('active');
+            document.querySelector(`[data-page="${page}"]`).classList.add('active');
+
+            // Load page-specific data
+            if (page === 'dashboard') refreshDashboard();
+            if (page === 'campaigns') loadCampaigns();
+            if (page === 'screenshots') loadScreenshots();
+            if (page === 'logs') loadCampaignsForLogs();
+        }
+
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => navigateTo(item.dataset.page));
+        });
+
+        // Dashboard
+        async function refreshDashboard() {
+            try {
+                const res = await fetch(`${API_BASE}/api/dashboard/stats`);
+                const stats = await res.json();
+
+                document.getElementById('stat-total').textContent = stats.total_campaigns;
+                document.getElementById('stat-completed').textContent = stats.completed_campaigns;
+                document.getElementById('stat-running').textContent = stats.running_campaigns;
+                document.getElementById('stat-screenshots').textContent = stats.total_screenshots;
+
+                loadTrendChart();
+                loadActiveCampaigns();
+            } catch (err) {
+                console.error('Failed to load dashboard:', err);
+            }
+        }
+
+        async function loadTrendChart() {
+            try {
+                const res = await fetch(`${API_BASE}/api/dashboard/charts`);
+                const data = await res.json();
+
+                const ctx = document.getElementById('trendChart').getContext('2d');
+
+                if (trendChart) trendChart.destroy();
+
+                trendChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.trend_30days.map(d => d.date),
+                        datasets: [{
+                            label: 'Campaigns',
+                            data: data.trend_30days.map(d => d.count),
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: { y: { beginAtZero: true } }
+                    }
+                });
+            } catch (err) {
+                console.error('Failed to load chart:', err);
+            }
+        }
+
+        async function loadActiveCampaigns() {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/active`);
+                const campaigns = await res.json();
+
+                const container = document.getElementById('activeCampaigns');
+
+                if (campaigns.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎯</div><p>No active campaigns</p></div>';
+                    return;
+                }
+
+                container.innerHTML = campaigns.map(c => `
+                    <div class="card" style="margin-bottom: 12px;">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                            <strong>${escapeHtml(c.name)}</strong>
+                            <span class="badge badge-info">${c.progress}%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${c.progress}%"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--text-light);">
+                            <span>${escapeHtml(c.current_step || 'Initializing...')}</span>
+                            <span>Device: ${escapeHtml(c.device_id || 'Auto')}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load active campaigns:', err);
+            }
+        }
+
+        // Campaigns
+        async function loadCampaigns() {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns`);
+                const campaigns = await res.json();
+
+                const tbody = document.getElementById('campaigns-table');
+
+                if (campaigns.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px; color: var(--text-light);">No campaigns yet. Create your first campaign!</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = campaigns.map(c => `
+                    <tr>
+                        <td><strong>${escapeHtml(c.name)}</strong></td>
+                        <td>${getStatusBadge(c.status)}</td>
+                        <td>
+                            <div class="progress-bar" style="width: 100px;">
+                                <div class="progress-fill" style="width: ${c.progress}%"></div>
+                            </div>
+                            <span style="font-size: 12px;">${c.progress}%</span>
+                        </td>
+                        <td>${escapeHtml(c.device_id || 'Auto')}</td>
+                        <td>${formatDate(c.created_at)}</td>
+                        <td>
+                            ${c.status === 'running' ? `<button class="btn btn-danger btn-small" onclick="stopCampaign('${c.id}')">Stop</button>` : ''}
+                            ${c.status === 'created' ? `<button class="btn btn-success btn-small" onclick="startCampaign('${c.id}')">Start</button>` : ''}
+                            <button class="btn btn-secondary btn-small" onclick="viewLogs('${c.id}')">Logs</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load campaigns:', err);
+            }
+        }
+
+        // Create Campaign
+        document.getElementById('campaign-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    alert('✅ Campaign created successfully!');
+                    e.target.reset();
+                    navigateTo('campaigns');
+                } else {
+                    alert('❌ Failed to create campaign');
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        });
+
+        async function startCampaign(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/${id}/start`, { method: 'POST' });
+                if (res.ok) {
+                    alert('✅ Campaign started!');
+                    loadCampaigns();
+                } else {
+                    const data = await res.json();
+                    alert('❌ ' + data.error);
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        }
+
+        async function stopCampaign(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns/${id}/stop`, { method: 'POST' });
+                if (res.ok) {
+                    alert('✅ Campaign stopped!');
+                    loadCampaigns();
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        }
+
+        // Screenshots
+        async function loadScreenshots() {
+            const keyword = document.getElementById('screenshot-search').value;
+            const days = document.getElementById('screenshot-filter-date').value;
+
+            let url = `${API_BASE}/api/screenshots?`;
+            if (keyword) url += `keyword=${encodeURIComponent(keyword)}&`;
+            if (days) {
+                const dateFrom = new Date();
+                dateFrom.setDate(dateFrom.getDate() - parseInt(days));
+                url += `date_from=${dateFrom.toISOString().split('T')[0]}&`;
+            }
+
+            try {
+                const res = await fetch(url);
+                const screenshots = await res.json();
+
+                const grid = document.getElementById('screenshot-grid');
+
+                if (screenshots.length === 0) {
+                    grid.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📸</div><p>No screenshots found. Upload your first screenshot!</p></div>';
+                    return;
+                }
+
+                grid.innerHTML = screenshots.map(s => `
+                    <div class="screenshot-card">
+                        <img src="data:${s.mime_type};base64,${s.thumbnail}" class="screenshot-image" onclick="viewImage('${s.id}')">
+                        <div class="screenshot-info">
+                            <div class="screenshot-date">${formatDate(s.upload_date)}</div>
+                            <div class="screenshot-keyword">${escapeHtml(s.keyword || 'No keyword')}</div>
+                            <div class="screenshot-domain">${escapeHtml(s.domain || '')}</div>
+                            <button class="btn btn-danger btn-small" style="margin-top: 8px;" onclick="deleteScreenshot('${s.id}')">Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load screenshots:', err);
+            }
+        }
+
+        function filterScreenshots() {
+            loadScreenshots();
+        }
+
+        // Upload Modal
+        function showUploadModal() {
+            document.getElementById('upload-modal').classList.add('active');
+            document.getElementById('upload-date').valueAsDate = new Date();
+            loadCampaignsForUpload();
+        }
+
+        function hideUploadModal() {
+            document.getElementById('upload-modal').classList.remove('active');
+        }
+
+        async function loadCampaignsForUpload() {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns`);
+                const campaigns = await res.json();
+
+                const select = document.getElementById('upload-campaign');
+                select.innerHTML = '<option value="">No Campaign</option>' +
+                    campaigns.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            } catch (err) {
+                console.error('Failed to load campaigns:', err);
+            }
+        }
+
+        // File upload
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('screenshot-file');
+
+        uploadZone.addEventListener('click', () => fileInput.click());
+
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                fileInput.files = e.dataTransfer.files;
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            uploadZone.innerHTML = `
+                <div style="font-size: 48px; margin-bottom: 16px;">✅</div>
+                <div><strong>${file.name}</strong></div>
+                <div style="font-size: 12px; color: var(--text-light); margin-top: 8px;">${formatBytes(file.size)}</div>
+            `;
+        }
+
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            if (!fileInput.files.length) {
+                alert('Please select a file');
+                return;
+            }
+
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const res = await fetch(`${API_BASE}/api/screenshots`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (res.ok) {
+                    alert('✅ Screenshot uploaded successfully!');
+                    hideUploadModal();
+                    loadScreenshots();
+                    refreshDashboard();
+                } else {
+                    alert('❌ Failed to upload screenshot');
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        });
+
+        // View Image
+        async function viewImage(id) {
+            try {
+                const res = await fetch(`${API_BASE}/api/screenshots/${id}`);
+                const screenshot = await res.json();
+
+                document.getElementById('image-modal-title').textContent = screenshot.keyword || 'Screenshot';
+                document.getElementById('image-modal-img').src = `data:${screenshot.mime_type};base64,${screenshot.image}`;
+                document.getElementById('image-modal').classList.add('active');
+            } catch (err) {
+                console.error('Failed to load image:', err);
+            }
+        }
+
+        function hideImageModal() {
+            document.getElementById('image-modal').classList.remove('active');
+        }
+
+        async function deleteScreenshot(id) {
+            if (!confirm('Delete this screenshot?')) return;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/screenshots/${id}`, { method: 'DELETE' });
+                if (res.ok) {
+                    loadScreenshots();
+                    refreshDashboard();
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        }
+
+        // Rankings
+        async function loadRankings() {
+            const keyword = document.getElementById('ranking-keyword').value;
+            const domain = document.getElementById('ranking-domain').value;
+            const days = document.getElementById('ranking-days').value;
+
+            let url = `${API_BASE}/api/screenshots/rankings?days=${days}`;
+            if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+            if (domain) url += `&domain=${encodeURIComponent(domain)}`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+
+                const timeline = document.getElementById('rankings-timeline');
+
+                if (data.length === 0) {
+                    timeline.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📈</div><p>No ranking data found for the selected criteria.</p></div>';
+                    return;
+                }
+
+                timeline.innerHTML = data.map(item => `
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div style="margin-bottom: 8px;">
+                            <strong>${formatDate(item.upload_date)}</strong>
+                        </div>
+                        <div>
+                            Keyword: <strong>${escapeHtml(item.keyword || 'N/A')}</strong> |
+                            Domain: <strong>${escapeHtml(item.domain || 'N/A')}</strong> |
+                            Screenshots: <strong>${item.count}</strong>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load rankings:', err);
+            }
+        }
+
+        // Logs
+        async function loadCampaignsForLogs() {
+            try {
+                const res = await fetch(`${API_BASE}/api/campaigns`);
+                const campaigns = await res.json();
+
+                const select = document.getElementById('log-campaign-select');
+                select.innerHTML = '<option value="">All Campaigns</option>' +
+                    campaigns.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+            } catch (err) {
+                console.error('Failed to load campaigns:', err);
+            }
+        }
+
+        async function loadLogs() {
+            const campaignId = document.getElementById('log-campaign-select').value;
+            const level = document.getElementById('log-level').value;
+
+            let url = `${API_BASE}/api/campaigns/${campaignId}/logs?limit=200`;
+            if (level) url += `&level=${level}`;
+
+            if (!campaignId) {
+                document.getElementById('logs-container').innerHTML = '<div class="empty-state"><p>Select a campaign to view logs</p></div>';
+                return;
+            }
+
+            try {
+                const res = await fetch(url);
+                const logs = await res.json();
+
+                const container = document.getElementById('logs-container');
+
+                if (logs.length === 0) {
+                    container.innerHTML = '<div class="empty-state"><p>No logs found</p></div>';
+                    return;
+                }
+
+                container.innerHTML = logs.map(log => `
+                    <div class="log-entry log-${log.level.toLowerCase()}">
+                        <div class="log-time">${log.timestamp}</div>
+                        <div class="log-message">[${log.level}] ${escapeHtml(log.message)}</div>
+                    </div>
+                `).join('');
+            } catch (err) {
+                console.error('Failed to load logs:', err);
+            }
+        }
+
+        function viewLogs(campaignId) {
+            document.getElementById('log-campaign-select').value = campaignId;
+            navigateTo('logs');
+            loadLogs();
+        }
+
+        // Settings
+        async function loadSettings() {
+            try {
+                const res = await fetch(`${API_BASE}/api/settings`);
+                const settings = await res.json();
+
+                Object.keys(settings).forEach(key => {
+                    const input = document.querySelector(`[name="${key}"]`);
+                    if (input) input.value = settings[key];
+                });
+            } catch (err) {
+                console.error('Failed to load settings:', err);
+            }
+        }
+
+        document.getElementById('settings-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const res = await fetch(`${API_BASE}/api/settings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    alert('✅ Settings saved!');
+                } else {
+                    alert('❌ Failed to save settings');
+                }
+            } catch (err) {
+                alert('❌ Error: ' + err.message);
+            }
+        });
+
+        function testADB() {
+            alert('This would test ADB connection (implement as needed)');
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function getStatusBadge(status) {
+            const badges = {
+                'completed': '<span class="badge badge-success">Completed</span>',
+                'running': '<span class="badge badge-info">Running</span>',
+                'stopped': '<span class="badge badge-warning">Stopped</span>',
+                'failed': '<span class="badge badge-danger">Failed</span>',
+                'created': '<span class="badge badge-success">Created</span>'
+            };
+            return badges[status] || `<span class="badge">${status}</span>`;
+        }
+
+        function updateCampaignProgress(data) {
+            // Update progress displays in real-time
+            console.log('Campaign progress:', data);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initSocket();
+            refreshDashboard();
+            loadSettings();
+        });
+    </script>
+</body>
+</html>
